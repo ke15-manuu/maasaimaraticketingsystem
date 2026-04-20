@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maasai Mara Ticketing System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#C9933A;--gold-light:#F5E6CC;--gold-dark:#8B6325;
+    --forest:#1A3A2A;--forest-mid:#2D5940;--forest-light:#4A8A5E;
+    --savanna:#F7F0E6;--earth:#8B5E3C;--sky:#5B8DB8;
+    --text:#1A1A1A;--muted:#666;--border:#E0D5C5;
+    --danger:#C0392B;--success:#27AE60;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--savanna);color:var(--text);min-height:100vh}
+  .app{display:flex;min-height:100vh}
+  /* Sidebar */
+  .sidebar{width:240px;background:var(--forest);color:#fff;flex-shrink:0;display:flex;flex-direction:column}
+  .sidebar-logo{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.1)}
+  .logo-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--gold);line-height:1.2}
+  .logo-sub{font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px;letter-spacing:0.5px;text-transform:uppercase}
+  .sidebar-nav{padding:12px 0;flex:1}
+  .nav-label{font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:1px;text-transform:uppercase;padding:8px 20px 4px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;font-size:13.5px;color:rgba(255,255,255,0.7);transition:all 0.15s;border-left:3px solid transparent}
+  .nav-item:hover{background:rgba(255,255,255,0.06);color:#fff}
+  .nav-item.active{background:rgba(201,147,58,0.15);color:var(--gold);border-left-color:var(--gold)}
+  .nav-icon{font-size:15px;width:18px;text-align:center}
+  .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1);font-size:12px;color:rgba(255,255,255,0.4)}
+  /* Main */
+  .main{flex:1;overflow:auto}
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+  .topbar-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:500}
+  .topbar-actions{display:flex;gap:10px;align-items:center}
+  .btn{padding:7px 16px;border-radius:6px;border:1.5px solid var(--border);background:#fff;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all 0.15s}
+  .btn:hover{border-color:#999}
+  .btn-primary{background:var(--forest);color:#fff;border-color:var(--forest)}
+  .btn-primary:hover{background:var(--forest-mid)}
+  .btn-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .btn-gold:hover{background:var(--gold-dark)}
+  .btn-sm{padding:5px 12px;font-size:12px}
+  .btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .content{padding:24px 28px}
+  /* Stats */
+  .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  .stat-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px 18px}
+  .stat-label{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+  .stat-value{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;line-height:1}
+  .stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .stat-up{color:var(--success)}
+  .stat-down{color:var(--danger)}
+  /* Cards */
+  .card{background:#fff;border:1px solid var(--border);border-radius:10px;margin-bottom:20px}
+  .card-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .card-title{font-size:14px;font-weight:500}
+  .card-body{padding:18px}
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:8px 12px;font-size:11.5px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1.5px solid var(--border);background:#FAFAF8}
+  td{padding:10px 12px;border-bottom:1px solid #F0EBE0;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#FAFAF8}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500}
+  .badge-success{background:#E8F8EE;color:#1E7A47}
+  .badge-warning{background:#FFF3E0;color:#E65100}
+  .badge-danger{background:#FDEDED;color:#9B2020}
+  .badge-info{background:#E3F0FA;color:#1565C0}
+  .badge-gray{background:#F0EDE8;color:#555}
+  /* Form */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group.full{grid-column:1/-1}
+  label{font-size:13px;font-weight:500;color:#444}
+  input,select,textarea{padding:9px 12px;border:1.5px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:13.5px;background:#fff;color:var(--text);transition:border-color 0.15s;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--forest)}
+  textarea{resize:vertical;min-height:80px}
+  /* Ticket */
+  .ticket{background:linear-gradient(135deg,var(--forest) 0%,var(--forest-mid) 100%);border-radius:12px;padding:24px;color:#fff;position:relative;overflow:hidden}
+  .ticket::after{content:'';position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:60px;height:60px;background:var(--savanna);border-radius:50%}
+  .ticket::before{content:'';position:absolute;left:-30px;top:50%;transform:translateY(-50%);width:60px;height:60px;background:var(--savanna);border-radius:50%}
+  .ticket-dashed{border-top:2px dashed rgba(255,255,255,0.2);margin:14px 0}
+  .qr-box{width:64px;height:64px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--forest);font-weight:500;text-align:center}
+  /* Tabs */
+  .tabs{display:flex;gap:0;border-bottom:1.5px solid var(--border);margin-bottom:20px}
+  .tab{padding:9px 18px;font-size:13px;cursor:pointer;color:var(--muted);border-bottom:2.5px solid transparent;margin-bottom:-1.5px;transition:all 0.15s}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--forest);border-bottom-color:var(--forest);font-weight:500}
+  /* Progress */
+  .progress{height:8px;background:#EDE8E0;border-radius:4px;overflow:hidden}
+  .progress-bar{height:100%;background:var(--gold);border-radius:4px;transition:width 0.3s}
+  /* Alert */
+  .alert{padding:12px 16px;border-radius:8px;font-size:13px;margin-bottom:16px;display:flex;align-items:flex-start;gap:10px}
+  .alert-success{background:#E8F8EE;color:#1E7A47;border:1px solid #B8E8CA}
+  .alert-warning{background:#FFF8E6;color:#8B6000;border:1px solid #FFD97A}
+  /* Modal overlay */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:100;display:flex;align-items:center;justify-content:center}
+  .modal{background:#fff;border-radius:12px;width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+  .modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .modal-head h3{font-family:'Playfair Display',serif;font-size:18px;font-weight:500}
+  .modal-body{padding:22px}
+  .modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+  .close-btn{background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+  /* Category pricing */
+  .price-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F0EBE0}
+  .price-row:last-child{border-bottom:none}
+  /* Responsive number */
+  .big-num{font-family:'Playfair Display',serif;font-size:22px;font-weight:700}
+  /* Capacity bar */
+  .cap-row{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .cap-label{width:110px;font-size:13px;color:var(--muted)}
+  .cap-bar{flex:1}
+  .cap-val{width:60px;text-align:right;font-size:13px;font-weight:500}
+  /* Notification dot */
+  .notif{display:inline-flex;align-items:center;justify-content:center;background:var(--danger);color:#fff;border-radius:10px;font-size:10px;width:17px;height:17px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-title">Maasai Mara</div>
+      <div class="logo-sub">Ticketing Management System</div>
+    </div>
+    <div class="sidebar-nav" id="sidenav">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard')" data-page="dashboard"><span class="nav-icon">⬛</span>Dashboard</div>
+      <div class="nav-item" onclick="navigate('book')" data-page="book"><span class="nav-icon">🎫</span>Book Ticket</div>
+      <div class="nav-item" onclick="navigate('tickets')" data-page="tickets"><span class="nav-icon">📋</span>Tickets <span class="notif" style="margin-left:auto" id="pending-notif">3</span></div>
+      <div class="nav-label">Management</div>
+      <div class="nav-item" onclick="navigate('visitors')" data-page="visitors"><span class="nav-icon">👤</span>Visitors</div>
+      <div class="nav-item" onclick="navigate('revenue')" data-page="revenue"><span class="nav-icon">💰</span>Revenue</div>
+      <div class="nav-item" onclick="navigate('reports')" data-page="reports"><span class="nav-icon">📊</span>Reports</div>
+      <div class="nav-label">System</div>
+      <div class="nav-item" onclick="navigate('settings')" data-page="settings"><span class="nav-icon">⚙</span>Settings</div>
+    </div>
+    <div class="sidebar-footer">Kabarak University · DIT/N/3553</div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-actions">
+        <span style="font-size:13px;color:var(--muted)" id="topbar-date"></span>
+        <button class="btn btn-gold btn-sm" onclick="navigate('book')">+ New Ticket</button>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+
+<script>
+const TODAY = new Date();
+document.getElementById('topbar-date').textContent = TODAY.toLocaleDateString('en-KE',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+
+const PRICING = {
+  'International Adult': 200,
+  'International Child': 100,
+  'Kenyan Citizen Adult': 800,
+  'Kenyan Citizen Child': 300,
+  'Resident Adult': 1500,
+  'Resident Child': 700
+};
+
+let tickets = [
+  {id:'TK-0001',visitor:'James Mwangi',type:'Kenyan Citizen Adult',category:'Citizen',date:'2026-04-19',payment:'M-Pesa',amount:800,status:'Valid',gate:'Main Gate',nationality:'Kenya',qr:'QR0001'},
+  {id:'TK-0002',visitor:'Sarah Johnson',type:'International Adult',category:'International',date:'2026-04-19',payment:'Card',amount:200,status:'Used',gate:'Sekenani Gate',nationality:'USA',qr:'QR0002'},
+  {id:'TK-0003',visitor:'David Omondi',type:'Kenyan Citizen Child',category:'Citizen',date:'2026-04-20',payment:'M-Pesa',amount:300,status:'Valid',gate:'Main Gate',nationality:'Kenya',qr:'QR0003'},
+  {id:'TK-0004',visitor:'Emma Schmidt',type:'International Adult',category:'International',date:'2026-04-20',payment:'PayPal',amount:200,status:'Pending',gate:'Talek Gate',nationality:'Germany',qr:'QR0004'},
+  {id:'TK-0005',visitor:'Ali Hassan',type:'Resident Adult',category:'Resident',date:'2026-04-20',payment:'Card',amount:1500,status:'Valid',gate:'Sekenani Gate',nationality:'Kenya',qr:'QR0005'},
+  {id:'TK-0006',visitor:'Priya Sharma',type:'International Child',category:'International',date:'2026-04-20',payment:'Card',amount:100,status:'Pending',gate:'Main Gate',nationality:'India',qr:'QR0006'},
+  {id:'TK-0007',visitor:'Chen Wei',type:'International Adult',category:'International',date:'2026-04-18',payment:'PayPal',amount:200,status:'Used',gate:'Sekenani Gate',nationality:'China',qr:'QR0007'},
+  {id:'TK-0008',visitor:'Grace Auma',type:'Kenyan Citizen Adult',category:'Citizen',date:'2026-04-18',payment:'M-Pesa',amount:800,status:'Cancelled',gate:'Main Gate',nationality:'Kenya',qr:'QR0008'},
+  {id:'TK-0009',visitor:'Marco Rossi',type:'International Adult',category:'International',date:'2026-04-20',payment:'Card',amount:200,status:'Pending',gate:'Talek Gate',nationality:'Italy',qr:'QR0009'},
+];
+let nextId = 10;
+
+let activeTab = {};
+let currentPage = 'dashboard';
+
+function navigate(page){
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const found = document.querySelector(`[data-page="${page}"]`);
+  if(found) found.classList.add('active');
+  const titles = {dashboard:'Dashboard',book:'Book a Ticket',tickets:'All Tickets',visitors:'Visitor Management',revenue:'Revenue',reports:'Reports',settings:'Settings'};
+  document.getElementById('page-title').textContent = titles[page]||page;
+  render(page);
+}
+
+function render(page){
+  const c = document.getElementById('content');
+  if(page==='dashboard') c.innerHTML = dashboardHTML();
+  else if(page==='book') c.innerHTML = bookHTML();
+  else if(page==='tickets') c.innerHTML = ticketsHTML();
+  else if(page==='visitors') c.innerHTML = visitorsHTML();
+  else if(page==='revenue') c.innerHTML = revenueHTML();
+  else if(page==='reports') c.innerHTML = reportsHTML();
+  else if(page==='settings') c.innerHTML = settingsHTML();
+  attachEvents(page);
+}
+
+/* ========= DASHBOARD ========= */
+function dashboardHTML(){
+  const totalRev = tickets.filter(t=>t.status!=='Cancelled').reduce((s,t)=>s+t.amount,0);
+  const today = tickets.filter(t=>t.date==='2026-04-20');
+  const todayRev = today.filter(t=>t.status!=='Cancelled').reduce((s,t)=>s+t.amount,0);
+  const intl = tickets.filter(t=>t.category==='International'&&t.status!=='Cancelled').length;
+  const pending = tickets.filter(t=>t.status==='Pending').length;
+  const recent = [...tickets].reverse().slice(0,5);
+  const gates = {
+    'Main Gate': tickets.filter(t=>t.gate==='Main Gate'&&t.status!=='Cancelled').length,
+    'Sekenani Gate': tickets.filter(t=>t.gate==='Sekenani Gate'&&t.status!=='Cancelled').length,
+    'Talek Gate': tickets.filter(t=>t.gate==='Talek Gate'&&t.status!=='Cancelled').length,
+  };
+  const maxG = Math.max(...Object.values(gates));
+  return `
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value">KSh ${totalRev.toLocaleString()}</div>
+      <div class="stat-sub stat-up">↑ 18% this week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Today's Visitors</div>
+      <div class="stat-value">${today.length}</div>
+      <div class="stat-sub">KSh ${todayRev.toLocaleString()} collected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">International</div>
+      <div class="stat-value">${intl}</div>
+      <div class="stat-sub">${Math.round(intl/tickets.length*100)}% of all visitors</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending Tickets</div>
+      <div class="stat-value" style="color:var(--gold)">${pending}</div>
+      <div class="stat-sub stat-down">Awaiting confirmation</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:18px">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Recent Transactions</span><button class="btn btn-sm" onclick="navigate('tickets')">View All</button></div>
+      <table>
+        <thead><tr><th>ID</th><th>Visitor</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          ${recent.map(t=>`<tr>
+            <td style="font-size:12px;color:var(--muted)">${t.id}</td>
+            <td><strong style="font-weight:500">${t.visitor}</strong><br><span style="font-size:11px;color:var(--muted)">${t.nationality}</span></td>
+            <td style="font-size:12px">${t.category}</td>
+            <td>KSh ${t.amount.toLocaleString()}</td>
+            <td>${statusBadge(t.status)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title">Gate Capacity</span></div>
+        <div class="card-body">
+          <div style="margin-bottom:4px;font-size:12px;color:var(--muted)">Daily capacity: 1,500 visitors</div>
+          ${Object.entries(gates).map(([g,v])=>`
+          <div class="cap-row">
+            <div class="cap-label">${g.replace(' Gate','')}</div>
+            <div class="cap-bar"><div class="progress"><div class="progress-bar" style="width:${Math.round(v/1500*100)}%;background:${v>400?'var(--danger)':v>250?'var(--gold)':'var(--forest-light)'}"></div></div></div>
+            <div class="cap-val">${v}/1500</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Revenue Split</span></div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span>Conservation Fund (30%)</span><strong>KSh ${Math.round(totalRev*0.3).toLocaleString()}</strong></div>
+          <div class="progress" style="margin-bottom:10px"><div class="progress-bar" style="width:30%;background:var(--forest-light)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span>Community Dev. (20%)</span><strong>KSh ${Math.round(totalRev*0.2).toLocaleString()}</strong></div>
+          <div class="progress" style="margin-bottom:10px"><div class="progress-bar" style="width:20%;background:var(--gold)"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span>Operations (50%)</span><strong>KSh ${Math.round(totalRev*0.5).toLocaleString()}</strong></div>
+          <div class="progress"><div class="progress-bar" style="width:50%;background:var(--earth)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ========= BOOK TICKET ========= */
+function bookHTML(){
+  return `
+  <div style="max-width:680px">
+    <div class="alert alert-warning" style="margin-bottom:20px">
+      <span>🦁</span>
+      <span>Peak season: Great Migration (Jul–Oct). Dynamic pricing may apply. Current park capacity: 64% occupied.</span>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">New Ticket Booking</span></div>
+      <div class="card-body">
+        <div class="form-grid" id="book-form">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="f-name" placeholder="Visitor's full name">
+          </div>
+          <div class="form-group">
+            <label>Nationality</label>
+            <input type="text" id="f-nat" placeholder="e.g. Kenya, USA, Germany">
+          </div>
+          <div class="form-group">
+            <label>Visitor Category</label>
+            <select id="f-type" onchange="updatePrice()">
+              <option value="">Select category</option>
+              ${Object.keys(PRICING).map(k=>`<option value="${k}">${k} — KSh ${PRICING[k].toLocaleString()}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Entry Gate</label>
+            <select id="f-gate">
+              <option>Main Gate</option>
+              <option>Sekenani Gate</option>
+              <option>Talek Gate</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Visit Date</label>
+            <input type="date" id="f-date" value="2026-04-20">
+          </div>
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="f-pay">
+              <option>M-Pesa</option>
+              <option>Card</option>
+              <option>PayPal</option>
+              <option>Cash</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Notes (optional)</label>
+            <textarea id="f-notes" placeholder="Special requirements, group info..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding:14px;background:var(--savanna);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:13px;color:var(--muted)">Total Amount</div>
+            <div class="big-num" id="price-display">KSh —</div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn" onclick="render('book')">Clear</button>
+            <button class="btn btn-forest btn-primary" onclick="submitBooking()">Confirm & Issue Ticket →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="card-head"><span class="card-title">Pricing Schedule</span></div>
+      <div class="card-body">
+        ${Object.entries(PRICING).map(([k,v])=>`
+        <div class="price-row">
+          <div><div style="font-weight:500;font-size:13.5px">${k}</div></div>
+          <div style="font-weight:500;color:var(--forest)">KSh ${v.toLocaleString()}</div>
+        </div>`).join('')}
+        <div style="margin-top:10px;font-size:12px;color:var(--muted)">* International prices in USD equivalent. Children: under 18 years. Residents: non-citizen Kenya residents.</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function updatePrice(){
+  const t = document.getElementById('f-type');
+  const p = PRICING[t.value];
+  document.getElementById('price-display').textContent = p ? `KSh ${p.toLocaleString()}` : 'KSh —';
+}
+
+function submitBooking(){
+  const name = document.getElementById('f-name')?.value?.trim();
+  const nat = document.getElementById('f-nat')?.value?.trim();
+  const type = document.getElementById('f-type')?.value;
+  const gate = document.getElementById('f-gate')?.value;
+  const date = document.getElementById('f-date')?.value;
+  const pay = document.getElementById('f-pay')?.value;
+  if(!name||!nat||!type){alert('Please fill in name, nationality, and category.'); return;}
+  const cat = type.includes('International')?'International':type.includes('Resident')?'Resident':'Citizen';
+  const amount = PRICING[type];
+  const id = 'TK-'+String(nextId++).padStart(4,'0');
+  tickets.push({id,visitor:name,type,category:cat,date,payment:pay,amount,status:'Valid',gate,nationality:nat,qr:'QR'+id});
+  document.getElementById('pending-notif').textContent = tickets.filter(t=>t.status==='Pending').length;
+  showTicketModal(tickets[tickets.length-1]);
+}
+
+function showTicketModal(t){
+  const m = document.getElementById('modal-root');
+  m.innerHTML = `
+  <div class="overlay" onclick="if(event.target===this){closeModal()}">
+    <div class="modal">
+      <div class="modal-head"><h3>Ticket Issued</h3><button class="close-btn" onclick="closeModal()">×</button></div>
+      <div class="modal-body">
+        <div class="alert alert-success" style="margin-bottom:16px">✓ Ticket <strong>${t.id}</strong> successfully issued. Send to visitor via SMS or email.</div>
+        <div class="ticket">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px">Maasai Mara National Reserve</div>
+              <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold)">${t.visitor}</div>
+              <div style="font-size:13px;color:rgba(255,255,255,0.8);margin-top:2px">${t.nationality} · ${t.type}</div>
+            </div>
+            <div class="qr-box">QR<br>${t.id}</div>
+          </div>
+          <div class="ticket-dashed"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;margin-bottom:2px">Date</div><div style="font-size:13px">${t.date}</div></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;margin-bottom:2px">Gate</div><div style="font-size:13px">${t.gate}</div></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase;margin-bottom:2px">Payment</div><div style="font-size:13px">${t.payment}</div></div>
+          </div>
+          <div class="ticket-dashed"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase">Ticket ID</div><div style="font-weight:500;letter-spacing:1px">${t.id}</div></div>
+            <div style="text-align:right"><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase">Amount Paid</div><div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--gold)">KSh ${t.amount.toLocaleString()}</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal()">Close</button>
+        <button class="btn btn-primary" onclick="closeModal();navigate('tickets')">View All Tickets</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+
+/* ========= TICKETS ========= */
+function ticketsHTML(filter){
+  const f = filter || (activeTab.tickets||'all');
+  activeTab.tickets = f;
+  const list = f==='all'?tickets:tickets.filter(t=>t.status.toLowerCase()===f.toLowerCase());
+  const tabs = ['all','Valid','Used','Pending','Cancelled'];
+  return `
+  <div class="tabs">
+    ${tabs.map(t=>`<div class="tab ${f===t?'active':''}" onclick="activeTab.tickets='${t}';navigate('tickets')">${t==='all'?'All ('+tickets.length+')':t+' ('+tickets.filter(x=>x.status===t).length+')'}</div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">${list.length} ticket${list.length!==1?'s':''}</span>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="search-tickets" placeholder="Search visitor..." style="width:200px" oninput="filterTickets(this.value)">
+      </div>
+    </div>
+    <div id="tickets-table-wrap">
+      ${ticketTable(list)}
+    </div>
+  </div>`;
+}
+
+function ticketTable(list){
+  if(!list.length) return '<div style="padding:32px;text-align:center;color:var(--muted)">No tickets found.</div>';
+  return `<table>
+    <thead><tr><th>Ticket ID</th><th>Visitor</th><th>Category</th><th>Gate</th><th>Date</th><th>Amount</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      ${list.map(t=>`<tr>
+        <td style="font-family:monospace;font-size:12px;color:var(--muted)">${t.id}</td>
+        <td><strong style="font-weight:500">${t.visitor}</strong><br><span style="font-size:11px;color:var(--muted)">${t.nationality}</span></td>
+        <td>${catBadge(t.category)}</td>
+        <td style="font-size:12.5px">${t.gate}</td>
+        <td style="font-size:12.5px">${t.date}</td>
+        <td style="font-weight:500">KSh ${t.amount.toLocaleString()}</td>
+        <td style="font-size:12.5px">${t.payment}</td>
+        <td>${statusBadge(t.status)}</td>
+        <td><button class="btn btn-sm" onclick="viewTicket('${t.id}')">View</button></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function filterTickets(q){
+  const f = activeTab.tickets||'all';
+  const base = f==='all'?tickets:tickets.filter(t=>t.status.toLowerCase()===f.toLowerCase());
+  const filtered = q ? base.filter(t=>t.visitor.toLowerCase().includes(q.toLowerCase())||t.id.includes(q)) : base;
+  document.getElementById('tickets-table-wrap').innerHTML = ticketTable(filtered);
+}
+
+function viewTicket(id){
+  const t = tickets.find(x=>x.id===id);
+  if(!t) return;
+  const m = document.getElementById('modal-root');
+  m.innerHTML = `
+  <div class="overlay" onclick="if(event.target===this){closeModal()}">
+    <div class="modal">
+      <div class="modal-head"><h3>Ticket Details — ${t.id}</h3><button class="close-btn" onclick="closeModal()">×</button></div>
+      <div class="modal-body">
+        <div class="ticket" style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:1px;text-transform:uppercase">Maasai Mara National Reserve</div>
+              <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--gold)">${t.visitor}</div>
+              <div style="font-size:13px;color:rgba(255,255,255,0.8)">${t.nationality} · ${t.type}</div>
+            </div>
+            <div class="qr-box">QR<br>${t.id}</div>
+          </div>
+          <div class="ticket-dashed"></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase">Date</div><div style="font-size:13px">${t.date}</div></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase">Gate</div><div style="font-size:13px">${t.gate}</div></div>
+            <div><div style="font-size:10px;color:rgba(255,255,255,0.5);text-transform:uppercase">Amount</div><div style="font-size:13px;color:var(--gold);font-weight:700">KSh ${t.amount.toLocaleString()}</div></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button class="btn btn-sm" onclick="updateStatus('${t.id}','Valid');closeModal();navigate('tickets')" style="background:#E8F8EE;color:#1E7A47;border-color:#B8E8CA">✓ Mark Valid</button>
+          <button class="btn btn-sm" onclick="updateStatus('${t.id}','Used');closeModal();navigate('tickets')" style="background:#E3F0FA;color:#1565C0;border-color:#B3D4F0">Mark Used</button>
+          <button class="btn btn-sm" onclick="updateStatus('${t.id}','Cancelled');closeModal();navigate('tickets')" style="background:#FDEDED;color:#9B2020;border-color:#F7C1C1">Cancel Ticket</button>
+          <button class="btn btn-sm btn-primary" onclick="closeModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function updateStatus(id, status){
+  const t = tickets.find(x=>x.id===id);
+  if(t){
+    t.status=status;
+    document.getElementById('pending-notif').textContent = tickets.filter(t=>t.status==='Pending').length;
+  }
+}
+
+/* ========= VISITORS ========= */
+function visitorsHTML(){
+  const uniqueVisitors = [...new Set(tickets.map(t=>t.visitor))];
+  const nationalities = {};
+  tickets.forEach(t=>{nationalities[t.nationality]=(nationalities[t.nationality]||0)+1});
+  const sorted = Object.entries(nationalities).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Visitor Registry (${uniqueVisitors.length})</span></div>
+      <table>
+        <thead><tr><th>Name</th><th>Country</th><th>Visits</th></tr></thead>
+        <tbody>
+          ${uniqueVisitors.map(v=>{
+            const ts = tickets.filter(t=>t.visitor===v);
+            return `<tr><td><strong style="font-weight:500">${v}</strong></td><td style="font-size:12.5px">${ts[0].nationality}</td><td>${catBadge(ts[0].category)}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Top Nationalities</span></div>
+        <div class="card-body">
+          ${sorted.map(([nat,cnt])=>`
+          <div class="cap-row">
+            <div class="cap-label">${nat}</div>
+            <div class="cap-bar"><div class="progress"><div class="progress-bar" style="width:${Math.round(cnt/tickets.length*100)}%"></div></div></div>
+            <div class="cap-val">${cnt}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><span class="card-title">Category Breakdown</span></div>
+        <div class="card-body">
+          ${['International','Citizen','Resident'].map(cat=>{
+            const cnt = tickets.filter(t=>t.category===cat).length;
+            const pct = Math.round(cnt/tickets.length*100);
+            return `<div class="cap-row">
+              <div class="cap-label">${cat}</div>
+              <div class="cap-bar"><div class="progress"><div class="progress-bar" style="width:${pct}%;background:${cat==='International'?'var(--sky)':cat==='Citizen'?'var(--forest-light)':'var(--gold)'}"></div></div></div>
+              <div class="cap-val">${cnt} (${pct}%)</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ========= REVENUE ========= */
+function revenueHTML(){
+  const valid = tickets.filter(t=>t.status!=='Cancelled');
+  const total = valid.reduce((s,t)=>s+t.amount,0);
+  const byGate = {};
+  const byMethod = {};
+  valid.forEach(t=>{
+    byGate[t.gate]=(byGate[t.gate]||0)+t.amount;
+    byMethod[t.payment]=(byMethod[t.payment]||0)+t.amount;
+  });
+  const byDate = {};
+  valid.forEach(t=>{byDate[t.date]=(byDate[t.date]||0)+t.amount});
+  const dates = Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0]));
+  return `
+  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="stat-card"><div class="stat-label">Total Collected</div><div class="stat-value">KSh ${total.toLocaleString()}</div><div class="stat-sub">${valid.length} valid tickets</div></div>
+    <div class="stat-card"><div class="stat-label">Conservation Fund</div><div class="stat-value" style="color:var(--forest)">KSh ${Math.round(total*0.3).toLocaleString()}</div><div class="stat-sub">30% allocation</div></div>
+    <div class="stat-card"><div class="stat-label">Community Dev.</div><div class="stat-value" style="color:var(--gold)">KSh ${Math.round(total*0.2).toLocaleString()}</div><div class="stat-sub">20% allocation</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Revenue by Gate</span></div>
+      <div class="card-body">
+        ${Object.entries(byGate).map(([g,v])=>`
+        <div class="cap-row">
+          <div class="cap-label" style="width:130px">${g}</div>
+          <div class="cap-bar"><div class="progress"><div class="progress-bar" style="width:${Math.round(v/total*100)}%"></div></div></div>
+          <div class="cap-val" style="width:90px">KSh ${v.toLocaleString()}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Payment Methods</span></div>
+      <div class="card-body">
+        ${Object.entries(byMethod).sort((a,b)=>b[1]-a[1]).map(([m,v])=>`
+        <div class="cap-row">
+          <div class="cap-label">${m}</div>
+          <div class="cap-bar"><div class="progress"><div class="progress-bar" style="width:${Math.round(v/total*100)}%;background:${m==='M-Pesa'?'var(--forest-light)':m==='Card'?'var(--sky)':'var(--gold)'}"></div></div></div>
+          <div class="cap-val" style="width:90px">KSh ${v.toLocaleString()}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-head"><span class="card-title">Daily Revenue Trend</span></div>
+      <div class="card-body">
+        <div style="display:flex;align-items:flex-end;gap:8px;height:120px">
+          ${dates.map(([d,v])=>{
+            const h = Math.round(v/Math.max(...dates.map(x=>x[1]))*100);
+            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div style="font-size:11px;color:var(--muted);font-weight:500">KSh ${(v/1000).toFixed(1)}k</div>
+              <div style="width:100%;background:var(--forest);border-radius:4px 4px 0 0;height:${h}px;min-height:8px"></div>
+              <div style="font-size:11px;color:var(--muted)">${d.slice(5)}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ========= REPORTS ========= */
+function reportsHTML(){
+  const total = tickets.filter(t=>t.status!=='Cancelled').reduce((s,t)=>s+t.amount,0);
+  return `
+  <div class="card">
+    <div class="card-head"><span class="card-title">Generate Report</span></div>
+    <div class="card-body">
+      <div class="form-grid" style="margin-bottom:16px">
+        <div class="form-group"><label>Report Type</label>
+          <select><option>Daily Summary</option><option>Weekly Revenue</option><option>Visitor Demographics</option><option>Conservation Allocation</option></select></div>
+        <div class="form-group"><label>Date Range</label>
+          <select><option>Today</option><option>This Week</option><option>This Month</option><option>Custom</option></select></div>
+      </div>
+      <button class="btn btn-primary" onclick="showReport()">Generate Report</button>
+    </div>
+  </div>
+  <div class="card" id="report-area">
+    <div class="card-head"><span class="card-title">Summary Report — April 2026</span></div>
+    <table>
+      <thead><tr><th>Metric</th><th>Value</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Total Tickets Issued</td><td><strong>${tickets.length}</strong></td><td style="font-size:12px;color:var(--muted)">Incl. cancelled</td></tr>
+        <tr><td>Valid / Used Tickets</td><td><strong>${tickets.filter(t=>t.status==='Valid'||t.status==='Used').length}</strong></td><td style="font-size:12px;color:var(--muted)">Completed entries</td></tr>
+        <tr><td>Pending Confirmation</td><td><strong>${tickets.filter(t=>t.status==='Pending').length}</strong></td><td style="font-size:12px;color:var(--muted)">Awaiting cashier</td></tr>
+        <tr><td>Cancelled Tickets</td><td><strong>${tickets.filter(t=>t.status==='Cancelled').length}</strong></td><td style="font-size:12px;color:var(--muted)">Refunded</td></tr>
+        <tr><td>Total Revenue Collected</td><td><strong>KSh ${total.toLocaleString()}</strong></td><td style="font-size:12px;color:var(--muted)">Excl. cancelled</td></tr>
+        <tr><td>International Visitors</td><td><strong>${tickets.filter(t=>t.category==='International').length}</strong></td><td style="font-size:12px;color:var(--muted)">${Math.round(tickets.filter(t=>t.category==='International').length/tickets.length*100)}% of total</td></tr>
+        <tr><td>Kenyan Citizens</td><td><strong>${tickets.filter(t=>t.category==='Citizen').length}</strong></td><td style="font-size:12px;color:var(--muted)">${Math.round(tickets.filter(t=>t.category==='Citizen').length/tickets.length*100)}% of total</td></tr>
+        <tr><td>Conservation Fund</td><td><strong>KSh ${Math.round(total*0.3).toLocaleString()}</strong></td><td style="font-size:12px;color:var(--muted)">30% allocation</td></tr>
+        <tr><td>Community Development</td><td><strong>KSh ${Math.round(total*0.2).toLocaleString()}</strong></td><td style="font-size:12px;color:var(--muted)">20% allocation</td></tr>
+        <tr><td>Most Used Gate</td><td><strong>Main Gate</strong></td><td style="font-size:12px;color:var(--muted)">${tickets.filter(t=>t.gate==='Main Gate').length} entries</td></tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function showReport(){
+  const ra = document.getElementById('report-area');
+  if(ra){ra.style.border='2px solid var(--forest)';setTimeout(()=>ra.style.border='1px solid var(--border)',1500);}
+}
+
+/* ========= SETTINGS ========= */
+function settingsHTML(){
+  return `
+  <div style="max-width:620px">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Park Configuration</span></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group"><label>Park Name</label><input value="Maasai Mara National Reserve"></div>
+          <div class="form-group"><label>Daily Capacity</label><input type="number" value="1500"></div>
+          <div class="form-group"><label>Operating Hours</label><input value="06:00 – 18:00"></div>
+          <div class="form-group"><label>Time Zone</label><input value="Africa/Nairobi (EAT)"></div>
+          <div class="form-group full"><label>Address</label><input value="Narok County, Kenya"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-primary">Save Configuration</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Revenue Allocation (%)</span></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group"><label>Conservation Fund</label><input type="number" value="30"></div>
+          <div class="form-group"><label>Community Development</label><input type="number" value="20"></div>
+          <div class="form-group"><label>Operations</label><input type="number" value="50"></div>
+        </div>
+        <div style="margin-top:14px;font-size:12.5px;color:var(--muted)">Total must equal 100%.</div>
+        <div style="margin-top:8px"><button class="btn btn-primary">Update Allocation</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">System Users</span></div>
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Gate</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Admin</td><td>System Administrator</td><td>All</td><td><span class="badge badge-success">Active</span></td></tr>
+          <tr><td>John Kamau</td><td>Cashier</td><td>Main Gate</td><td><span class="badge badge-success">Active</span></td></tr>
+          <tr><td>Jane Wambui</td><td>Cashier</td><td>Sekenani Gate</td><td><span class="badge badge-success">Active</span></td></tr>
+          <tr><td>Samuel Otieno</td><td>Accountant</td><td>HQ</td><td><span class="badge badge-warning">Pending</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+/* ========= HELPERS ========= */
+function statusBadge(s){
+  const m = {Valid:'badge-success',Used:'badge-info',Pending:'badge-warning',Cancelled:'badge-danger'};
+  return `<span class="badge ${m[s]||'badge-gray'}">${s}</span>`;
+}
+function catBadge(c){
+  const m = {International:'badge-info',Citizen:'badge-success',Resident:'badge-warning'};
+  return `<span class="badge ${m[c]||'badge-gray'}">${c}</span>`;
+}
+function attachEvents(page){}
+
+navigate('dashboard');
+</script>
+</body>
+</html>
